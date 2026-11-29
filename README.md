@@ -50,7 +50,7 @@ trust 00:00:00:00:00:00
 quit
 ```
 
-# Usage:
+# Usage
 enter your suitcases MAC address in the se3minit_python_app.py
 ```text
 nano se3minit_python_app.py
