@@ -22,6 +22,7 @@ quit
 ```
 
 # Protocol reference
+the interesting part
 * **Protocol Family:** `smart_box` (`226c0000` UART bridge)
 * **Primary Service UUID:** `226c0000-6476-4566-7562-66734470666d`
   * **Write Characteristic:** `226c00aa-6476-4566-7562-66734470666d` *(Write With Response, Handle 12)*
@@ -115,8 +116,3 @@ Motor drive uses an **18-byte array filled with `0xFF`**, setting bytes `16` and
 1. **Zero Throttle (`18B`):** `idx 16 = 0x00, idx 17 = 0x02` *(wait ~80 ms)*
 2. **Exit Remote Mode (`18B`):** `idx 16 = 0x00, idx 17 = 0x01` *(wait ~80 ms)*
 3. **Restore User Gear (`16B`):** `idx 15 = 0x00` (Low) or `0x01` (High)
-
-
-
-
-     Step 3 - Restore User Gear (16B): idx 15 = 0x00 (Low) or 0x01 (High)
