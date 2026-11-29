@@ -41,6 +41,24 @@ pair 00:00:00:00:00:00
 trust 00:00:00:00:00:00
 quit
 ```
+# Requirements
+not much just bluez and python3-bleak, besides python3 obviously
+
+Install with:
+```text
+sudo apt update
+sudo apt install -y python3 python3-bleak bluez
+```
+
+# Usage:
+find your suitcases MAC address and enter it in the se3minit_python_app.py
+```text
+nano se3minit_python_app.py
+```
+run with:
+```text
+python3 se3minit_python_app.py
+```
 
 # Protocol reference
 the interesting part
