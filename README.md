@@ -38,6 +38,7 @@ Install with:
 sudo apt update
 sudo apt install -y python3 python3-bleak bluez
 ```
+
 ---
 
 # Pairing
