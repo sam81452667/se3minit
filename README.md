@@ -86,7 +86,7 @@ Notifications stream continuously on `226c00bb` as 18-byte frames (`0x12`).
 | `0..1` | Header / Status | `uint8` | Typically `0x00 0x00` |
 | **`2`** | **Current Speed** | `uint8` (`0`..`20`) | Speed in **km/h** |
 | **`3..4`** | **Battery Fine ADC** | `uint16` big-endian | `(b3 << 8) \| b4`, increments while charging |
-| **`5`** | **Battery Pack Voltage** | `uint8` (`39`..`40`? tested, `0`..`42` expected) | Pack voltage in **Volts (`V`)** |
+| **`5`** | **Battery Pack Voltage** | `uint8` (`30`..`42`, app-clamped at `43`) | Pack voltage in **Volts (`V`)** |
 | **`6`** | **Battery Percentage** | `uint8` (`0`..`100`) | Charge level in **`%`** (3-sample debounced) |
 | **`7`** | **Motor Load / Current** | `uint8` | `0` when idle; rises under load (e.g., `3`..`19`) |
 | `8..11` | Trip / Odometer | `uint16` × 2 | Distance counters |
