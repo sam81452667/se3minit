@@ -26,21 +26,6 @@ Next steps:
 
 wait for an M5StickS3 to arrive, write an image, that pairs with my suitcase, have battery level, speed indication and a bell ! as buttons on the main interface, the rest hidden in a menu somewhere (while it is nice to remotely drive the suitcase forwards or backwards - without steering!, I aim to have normal bike computer functions in the primary screens)
 
-
-# Pairing
-Pairing the suitcase is required prior of running the python app.
-
-While I originally wrote a scanning feature into my python app, the suitcases name was NOT in the realm of what I expected. (and I dropped that for now)
-
-Hence I opened the Android app and looked up the suitcases bluetooth MAC address there, and then paired the suitcase on my Debian the normal way: (replace `00:00:00:00:00:00` with your suitcases BT MAC address)
-```text
-bluetoothctl
-scan on
-.. wait
-pair 00:00:00:00:00:00
-trust 00:00:00:00:00:00
-quit
-```
 # Requirements
 not much just bluez and python3-bleak, besides python3 obviously
 
@@ -50,8 +35,23 @@ sudo apt update
 sudo apt install -y python3 python3-bleak bluez
 ```
 
+# Pairing
+Pairing the suitcase is required prior of running the python app.
+
+While I originally wrote a scanning feature into my python app, the suitcases name was NOT in the realm of what I expected. (and I dropped that option for now)
+
+Hence I opened the Android app and looked up the suitcases bluetooth MAC address once it was connected, and then paired the suitcase on my Debian the normal way: (replace `00:00:00:00:00:00` with your suitcases BT MAC address)
+```text
+bluetoothctl
+scan on
+.. wait
+pair 00:00:00:00:00:00
+trust 00:00:00:00:00:00
+quit
+```
+
 # Usage:
-find your suitcases MAC address and enter it in the se3minit_python_app.py
+enter your suitcases MAC address in the se3minit_python_app.py
 ```text
 nano se3minit_python_app.py
 ```
@@ -137,8 +137,8 @@ All single-setting commands use a **16-byte array filled with `0xFF`**, modifyin
 Motor drive uses an **18-byte array filled with `0xFF`**, setting bytes `16` and `17`:
 
 #### 1. Arming Sequence (Run Once Before Sending Throttle)
-  Note: while testing it became obvious I need to run a series of 4 commands to start the motor remotely, I think some of those commands get sent when you open a menu/subpage in the Andoid apk.
-      I wanted one simple command to run via script, hence these have been put in sequence in the script, same with 
+  Note: while testing it became obvious I need to run a series of 4 commands to start the motor remotely, some of those commands get sent when you open a menu/subpage in the Android apk.
+      I wanted one simple command to run via script, hence these have been put in sequence in the script, the movement itself are single impulses, in order to sustain movement, you need to resend the command ever 200ms, the stop command also quits the remote mode.
 1. **Unlock (`16B`):** `idx 4 = 0x01` *(wait ~80 ms)*
 2. **Enable Control (`16B`):** `idx 15 = 0x01` *(wait ~80 ms)*
 3. **Enter Remote Mode (`18B`):** `idx 16 = 0xFF, idx 17 = 0x02` *(wait ~120 ms; Mode byte `17` becomes `0x02`)*
