@@ -39,7 +39,9 @@ sudo apt update
 sudo apt install -y python3 python3-bleak bluez
 ```
 
+
 ---
+
 
 # Pairing
 Pairing the suitcase is required prior of running the python app.
@@ -55,6 +57,7 @@ pair 00:00:00:00:00:00
 trust 00:00:00:00:00:00
 quit
 ```
+
 ---
 
 # Usage
@@ -66,6 +69,7 @@ run with:
 ```text
 python3 se3minit_python_app.py
 ```
+
 ---
 
 # Protocol reference
