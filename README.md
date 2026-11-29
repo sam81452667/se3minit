@@ -5,6 +5,8 @@ Reverse engineered bluetooth commands from the Android APK at https://www.airwhe
 
 Tools used JADX (https://github.com/skylot/jadx) and blutter (https://github.com/worawit/blutter)
 
+---
+
 # WHY (now)
 As my body is failing me and I still intend to attend interesting and exhausting events, I've been looking for some sort of mobility aid that is transportable by train, without the need for help with lifting and handling by others.
 
@@ -26,6 +28,11 @@ Next steps:
 
 wait for an M5StickS3 to arrive, write an image, that pairs with my suitcase, have battery level, speed indication and a bell ! as buttons on the main interface, the rest hidden in a menu somewhere (while it is nice to remotely drive the suitcase forwards or backwards - without steering!, I aim to have normal bike computer functions in the primary screens)
 
+
+---
+
+---
+
 # Requirements
 not much just bluez and python3-bleak, besides python3 obviously
 
@@ -34,6 +41,7 @@ Install with:
 sudo apt update
 sudo apt install -y python3 python3-bleak bluez
 ```
+---
 
 # Pairing
 Pairing the suitcase is required prior of running the python app.
@@ -49,6 +57,7 @@ pair 00:00:00:00:00:00
 trust 00:00:00:00:00:00
 quit
 ```
+---
 
 # Usage
 enter your suitcases MAC address in the se3minit_python_app.py
@@ -59,6 +68,7 @@ run with:
 ```text
 python3 se3minit_python_app.py
 ```
+---
 
 # Protocol reference
 the interesting part
