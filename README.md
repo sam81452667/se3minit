@@ -1,17 +1,38 @@
-# se3minit
+# se3minit - the repo for the Airwheel SE3miniT
 software for the Airwheel SE3miniT suitcase (currently only a python app, but work in progress)
 
 Reverse engineered bluetooth commands from the Android APK at https://www.airwheel.net/home/app
 
 Tools used JADX (https://github.com/skylot/jadx) and blutter (https://github.com/worawit/blutter)
 
+# WHY (now)
+As my body is failing me and I still intend to attend interesting and exhausting events, I've been looking for some sort of mobility aid that is transportable by train, without the need for help with lifting and handling by others.
+
+I ended up with one of the lightest options that has a motor, has ample of space for gear and tools - a drivable suitcase.
+
+On 2nd hand marketplaces I've found an Airwheel SE3miniT suitcase cheaply with a total weight of 6kg (including motor, frame etc).
+
+As the battery was broken, I've come up with an replacement battery solution 
+
+-- the instructions and 3d print files are on https://www.thingiverse.com/thing:7437710.
+
+This replacement battery does not (currently) have a battery level indicator. While it is nice to be able to press a button on the battery to see the remaining power left, that is only possible in stationary mode, while you're riding, pressing a button somewhere on the battery and read out an indication at the back of the suitcase is impossible. So I had the glorious idea, to try to figure out the battery level telemetry bluetooth stream the Android App can receive (running the BT app on my phone during an event, where you should keep bluetooth turned off didn't even cross my mind).
+
+Seems I went a bit further.
+
+I think I actually replicated all reasonable functions from the Android App. (if there is something missing please let me know by leaving a comment)
+
+Next steps:
+
+wait for an M5StickS3 to arrive, write an image, that pairs with my suitcase, have battery level, speed indication and a bell ! as buttons on the main interface, the rest hidden in a menu somewhere (while it is nice to remotely drive the suitcase forwards or backwards - without steering!, I aim to have normal bike computer functions in the primary screens)
+
 
 # Pairing
-Pairing the suitcase is required for the python app to run.
+Pairing the suitcase is required prior of running the python app.
 
-While I originally wrote a scanning feature into my python app, the suitcases name was NOT in the realm of what I expected.
+While I originally wrote a scanning feature into my python app, the suitcases name was NOT in the realm of what I expected. (and I dropped that for now)
 
-Hence I opened the Android app and looked up the suitcases bluetooth MAC address there, and then paired the suitcase on my Debian the normal way:
+Hence I opened the Android app and looked up the suitcases bluetooth MAC address there, and then paired the suitcase on my Debian the normal way: (replace `00:00:00:00:00:00` with your suitcases BT MAC address)
 ```text
 bluetoothctl
 scan on
