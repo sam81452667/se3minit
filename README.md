@@ -20,7 +20,7 @@ This replacement battery does not (currently) have a battery level indicator. Wh
 
 Seems I went a bit further.
 
-I think I actually replicated all reasonable functions from the Android App. (if there is something missing please let me know by leaving a comment)
+I think I actually replicated all reasonable functions from the Android App. (if there is something missing please let me know by raising an issue)
 
 Next steps:
 
