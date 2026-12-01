@@ -546,6 +546,9 @@ void loop() {
               delay(300);
               sendPkt16(14, 0x00);
               break;
+            case 6:
+              saveOdometerIfNeeded(true);
+              M5.Power.powerOff();
           }
           needsRedraw = true;
         }
