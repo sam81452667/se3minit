@@ -167,3 +167,8 @@ Motor drive uses an **18-byte array filled with `0xFF`**, setting bytes `16` and
 1. **Zero Throttle (`18B`):** `idx 16 = 0x00, idx 17 = 0x02` *(wait ~80 ms)*
 2. **Exit Remote Mode (`18B`):** `idx 16 = 0x00, idx 17 = 0x01` *(wait ~80 ms)*
 3. **Restore User Gear (`16B`):** `idx 15 = 0x00` (Low) or `0x01` (High)
+
+# NOTE of warning:
+current testing for the app and the M5StickS3 show something is wrong with the battery percentage reading I get from the telemetry stream.
+Whether this is only broken for me, as I use a replacement battery and have different ADC readings compared to the original battery, or whether this is an error in the manufacturers software I don't know. and cannot test.
+Solution is easy - I implement a different voltage - percentage curve and ignore the telemetry stream (* under the assumption the voltage reading as actually correct - verify with multi-meter!)
