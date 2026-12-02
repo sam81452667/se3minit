@@ -24,10 +24,6 @@ Seems I went a bit further.
 
 I think I actually replicated all reasonable functions from the Android App. (if there is something missing please let me know by raising an issue)
 
-Next steps:
-
-wait for an M5StickS3 to arrive, write an image, that pairs with my suitcase, have battery level, speed indication and a bell ! as buttons on the main interface, the rest hidden in a menu somewhere (while it is nice to remotely drive the suitcase forwards or backwards - without steering!, I aim to have normal bike computer functions in the primary screens)
-
 ---
 # Python app
 ## Requirements
