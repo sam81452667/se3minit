@@ -29,8 +29,8 @@ Next steps:
 wait for an M5StickS3 to arrive, write an image, that pairs with my suitcase, have battery level, speed indication and a bell ! as buttons on the main interface, the rest hidden in a menu somewhere (while it is nice to remotely drive the suitcase forwards or backwards - without steering!, I aim to have normal bike computer functions in the primary screens)
 
 ---
-
-# Requirements
+# Python app
+## Requirements
 not much just bluez and python3-bleak, besides python3 obviously
 
 Install with:
@@ -43,7 +43,7 @@ sudo apt install -y python3 python3-bleak bluez
 ---
 
 
-# Pairing
+## Pairing
 Pairing the suitcase is required prior of running the python app.
 
 While I originally wrote a scanning feature into my python app, the suitcases name was NOT in the realm of what I expected. (and I dropped that option for now)
@@ -60,7 +60,7 @@ quit
 
 ---
 
-# Usage
+## Usage
 enter your suitcases MAC address in the se3minit_python_app.py
 ```text
 nano se3minit_python_app.py
@@ -71,6 +71,88 @@ python3 se3minit_python_app.py
 ```
 
 ---
+# Arduino code for an M5StickS3
+## Requirements
+an M5 Stick S3
+
+3d print files for a fitting mount on the suitcase are on https://www.thingiverse.com/thing:7444698.
+
+### Install with Arduino IDE:
+```text
+sudo apt update
+sudo apt install -y arduino
+```
+
+### Arduino IDE Build & Flash Settings
+* **Libraries Required:** `M5Unified` and `NimBLE-Arduino` 
+* **Board:** `ESP32S3 Dev Module`
+* **USB CDC On Boot:** `Enabled`
+* **Flash Size:** `8MB (64Mb)`
+* **Partition Scheme:** `Huge APP (3MB No OTA/1MB SPIFFS)`
+* **PSRAM:** `OPI PSRAM`
+
+---
+
+# M5StickS3 Companion Controller for Airwheel SE3MiniT documentation
+
+A standalone ESP32-S3 BLE dashboard, trip odometer, remote drive controller, and 6-axis IMU reversing alarm for the **Airwheel SE3MiniT** motorized suitcase, built for the **M5Stack M5StickS3** (`135 × 240` portrait TFT display).
+
+---
+
+## Global Navigation & Header Bar
+* **Top Header Bar:** Displays the active screen title, 4 page-indicator dots, and a live **M5StickS3 internal battery icon** (turns cyan while charging).
+* **Switch Pages:** **Hold `BtnB`** (`> 0.6s`) from any main screen *(automatically brakes and disarms the motor if leaving the Drive screen)*.
+
+---
+
+## Screens & Button Controls
+
+### 1. Dashboard (`SE3MiniT`)
+* **Top Card:** Suitcase battery percentage (`%`), pack voltage (`V`), and color-coded charge bar.
+* **Middle Card:** Centered speed readout (`km/h`)—highlights in orange with a minus sign (`-3 km/h`) when reversing via Remote Drive or IMU detection.
+* **Bottom Card:** Live motor load bar (`0–20`), active speed limit (`LOW 6 km/h` / `HIGH 13 km/h`), and active LED color + last IMU launch score (`+0.XX` / `-0.XX`).
+* **Controls:**
+  * **Hold `BtnA`:** Ring the bell (`SOLID` continuous tone or `PULSE` alarm cadence).
+  * **Double-Click `BtnA`:** Toggle `LOW (6 km/h)` ↔ `HIGH (13 km/h)` gear.
+  * **Short-Click `BtnB`:** Cycle LED light colors *(auto-enables Solid On if lights were Off)*.
+
+### 2. Odometer (`ODOMETER`)
+* **Current Trip (`km`):** Distance accumulated since power-on or last trip reset.
+* **Total Odometer (`km`):** Lifetime distance persisted automatically to ESP32 NVS Flash every `50 m` *(survives reboots and suitcase battery swaps)*.
+* **Controls:**
+  * **Hold `BtnA`:** Reset Current Trip to `0.00 km`.
+  * **Short-Click `BtnB`:** Force-save Total Odometer to Flash immediately.
+
+### 3. Remote Drive (`DRIVE`)
+* **Preset Card:** Shows the active drive mode (`FWD 50%`, `FWD 80%`, `REV -35%`).
+* **Throttle Card:** Displays live speed and turns green while actively driving.
+* **Brake Card:** Highlights bright red (`STOPPED & DISARMED`) when braking/disarming.
+* **Controls:**
+  * **Short-Click `BtnB`:** Cycle drive presets (`FWD 50%` → `FWD 80%` → `REV -35%`).
+  * **Hold `BtnA`:** Arms the motor (`Unlock` → `Control On` → `Remote Mode`) and streams the `200 ms` throttle heartbeat.
+  * **Release `BtnA` or Double-Click `BtnA`:** Immediately zeroes throttle, exits Remote Mode, and restores your selected gear.
+
+### 4. Settings Menu (`SETTINGS` — 12 Persistent Items)
+* **Controls:** **Short-Click `BtnB`** to scroll down; **Short-Click `BtnA`** to toggle/trigger the highlighted item *(all settings save automatically to NVS Flash and sync to the suitcase upon BLE connection)*:
+
+| Setting | Options | Function |
+| :--- | :--- | :--- |
+| **`Gear`** | `LOW` / `HIGH` | Sets suitcase top speed (`6 km/h` vs `13 km/h`) |
+| **`Color`** | `White`, `Red`, `Blue`, `Green`, `Pink`, `Turquoise`, `Yellow`, `Red&Skin` | Sets the suitcase's LED bar color |
+| **`Effect`** | `Off`, `Waning`, `Blinking`, `Solid On`, `Chill RGB` | Sets the LED animation pattern |
+| **`Lock`** | `OPEN` / `LOCKED` | Electronic motor lock/unlock |
+| **`Alarm`** | `ON` / `OFF` | Anti-lost alarm mode |
+| **`RevBeep`** | `ON` / `OFF` | Enables/disables the `350 ms` pulsed bell during reversing & remote drive |
+| **`RevSens`** | `LOW` / `MED` / `HIGH` | Sets IMU reverse-launch trigger sensitivity (`-0.14`, `-0.07`, `-0.03`) |
+| **`BellMod`** | `SOLID` / `PULSE` | Manual Dashboard bell behavior (continuous tone vs `250 ms` alarm pulse) |
+| **`BatMode`** | `CALC` / `RAW` | `CALC` computes 10S Li-Ion `%` (`30V–42V`); `RAW` displays the ESC's reported `%` |
+| **`BatCal`** | `-2.0V` .. `+2.0V` (`0.5V` steps) | Voltage calibration offset for `BatMode: CALC` |
+| **`CalRev`** | `START` / `START*` (`*` = calibrated) | Launches the **3-Step 6-Axis IMU Calibration Wizard** (`Hold Still` → `Drive Forward` → `Drive Reverse`) |
+| **`Power`** | `OFF` | Saves all settings & odometer to Flash and powers off the M5StickS3 |
+
+---
+
+
 
 # Protocol reference
 the interesting part
