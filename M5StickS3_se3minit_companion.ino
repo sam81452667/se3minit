@@ -50,10 +50,11 @@ double totalMeters      = 0.0;
 double lastSavedMeters  = 0.0;
 unsigned long lastOdoMs = 0;
 
-// Persistent Control & Menu State
+// Persistent User Settings (All saved in NVS Flash)
 uint8_t gearMode            = 0x00;  // 0x00=LOW, 0x01=HIGH
 uint8_t lightColor          = 0x00;  // 0x00..0x07
 uint8_t lightEffect         = 0x00;  // 0x00..0x04
+uint8_t ledBrightness       = 10;    // 10 .. 100 in steps of 10 (Saved in NVS)
 bool    isUnlocked          = true;
 bool    alarmActive         = false;
 bool    revBeepEnabled      = true;  // Reversing / Remote Beep ON/OFF
@@ -125,12 +126,36 @@ const char* EFFECT_NAMES[5] = {
 //}
 
 // Li-Ion Percentage Calculator with Voltage only (can be finetuned against multimeter reading with batCalVolts)
+//uint8_t getDisplayedBatteryPct() {
+//  if (!batCalcMode) return rawBatPct;
+//  float calVolts = (float)voltageV + batCalVolts;
+//  if (calVolts <= 30.0f) return 0;
+//  if (calVolts >= 42.0f) return 100;
+//  return (uint8_t)(((calVolts - 30.0f) / 12.0f) * 100.0f + 0.5f);
+//}
+
+// Next iteration for a better Battery Indicator - table taken from https://em3ev.com/ebike-battery-voltage-chart/
+// (can be finetuned against multimeter reading with batCalVolts)
 uint8_t getDisplayedBatteryPct() {
   if (!batCalcMode) return rawBatPct;
-  float calVolts = (float)voltageV + batCalVolts;
-  if (calVolts <= 30.0f) return 0;
-  if (calVolts >= 42.0f) return 100;
-  return (uint8_t)(((calVolts - 30.0f) / 12.0f) * 100.0f + 0.5f);
+
+  float v = (float)voltageV + batCalVolts;
+  if (v <= 30.0f) return 0;
+  if (v >= 42.0f) return 100;
+
+  // EM3ev 36V (10S) voltage curve: 0% to 100% in 10% steps
+  static const float vTable[11] = {
+    30.0f, 32.7f, 33.8f, 34.8f, 35.8f, 36.9f, 37.9f, 38.9f, 39.9f, 41.0f, 42.0f
+  };
+
+  for (uint8_t i = 0; i < 10; i++) {
+    if (v <= vTable[i + 1]) {
+      float span = vTable[i + 1] - vTable[i];
+      float frac = (v - vTable[i]) / span;
+      return (uint8_t)((i * 10.0f) + (frac * 10.0f) + 0.5f);
+    }
+  }
+  return 100;
 }
 
 // --- Save All User Settings to NVS Flash ---
@@ -138,6 +163,7 @@ void saveSettings() {
   prefs.putUChar("gear", gearMode);
   prefs.putUChar("color", lightColor);
   prefs.putUChar("effect", lightEffect);
+  prefs.putUChar("led_brt", ledBrightness);
   prefs.putBool("unlocked", isUnlocked);
   prefs.putBool("alarm", alarmActive);
   prefs.putBool("rev_beep", revBeepEnabled);
@@ -165,6 +191,13 @@ bool sendPkt18(uint8_t idx16, uint8_t idx17) {
   return pWriteChar->writeValue(buf, sizeof(buf), true);
 }
 
+bool sendLedBrightness(uint8_t pct) {
+  if (!connected || pWriteChar == nullptr) return false;
+  char cmd[20];
+  int len = snprintf(cmd, sizeof(cmd), "AT+BRIGH=%u,1", pct);
+  return pWriteChar->writeValue((uint8_t*)cmd, len, true);
+}
+
 void chimeBell(uint8_t times) {
   for (uint8_t i = 0; i < times; i++) {
     sendPkt16(14, 0x01);
@@ -182,11 +215,12 @@ void applySavedSettingsToSuitcase() {
   sendPkt16(12, lightColor);
   delay(50);
   sendPkt16(13, lightEffect);
+  delay(20);
+  sendLedBrightness(ledBrightness);
   delay(50);
   sendPkt16(0, alarmActive ? 0x01 : 0x00);
 }
 
-// Remote Drive Arm / Explicit Brake
 void armRemoteDrive() {
   if (driveArmed || !connected) return;
   sendPkt16(4, 0x01);
@@ -241,7 +275,7 @@ void updateImuAndCalibration(unsigned long now, double dtSec) {
   float gy = imu.gyro.y * 0.02f;
   float gz = imu.gyro.z * 0.02f;
 
-  // 3-Step 6-Axis Calibration Wizard
+  // --- Guided 3-Step 6-Axis Calibration Wizard ---
   if (currentPage == PAGE_CAL) {
     if (calStep == 1) {
       if (motorLoad == 0 && speedKmh == 0) {
@@ -325,7 +359,7 @@ void updateImuAndCalibration(unsigned long now, double dtSec) {
     return;
   }
 
-  // Normal Runtime 6-Axis Reverse Detection
+  // --- Normal Runtime 6-Axis Reverse Detection ---
   if (!baseInitialized) {
     baseAx = ax; baseAy = ay; baseAz = az;
     baseGx = gx; baseGy = gy; baseGz = gz;
@@ -420,7 +454,6 @@ void updateBellController(unsigned long now) {
   }
 }
 
-// --- BLE Telemetry Callback ---
 void notifyCallback(NimBLERemoteCharacteristic* pChar, uint8_t* pData, size_t length, bool isNotify) {
   if (length >= 18) {
     speedKmh   = *(pData + 2);
@@ -467,7 +500,7 @@ bool connectToSuitcase() {
 }
 
 
-// Portrait UI Drawing Helpers (135 x 240)
+
 void drawM5BatteryIcon(int x, int y) {
   int m5Bat = M5.Power.getBatteryLevel();
   if (m5Bat < 0) m5Bat = 100;
@@ -523,7 +556,6 @@ void drawDashboard() {
     return;
   }
 
-  // Suitcase Battery & Voltage Card
   uint8_t dispBatPct = getDisplayedBatteryPct();
   canvas.drawRoundRect(6, 28, 123, 44, 6, TFT_DARKGREY);
   uint16_t batCol = (dispBatPct > 30) ? TFT_GREEN : TFT_RED;
@@ -546,7 +578,6 @@ void drawDashboard() {
   char spdBuf[8];
   snprintf(spdBuf, sizeof(spdBuf), "%d", dispSpeed);
 
-  // Speed Card
   canvas.drawRoundRect(6, 77, 123, 60, 6, isRev ? TFT_ORANGE : TFT_DARKGREY);
   canvas.setTextColor(isRev ? TFT_ORANGE : TFT_WHITE);
   canvas.setTextSize(3);
@@ -558,8 +589,6 @@ void drawDashboard() {
   canvas.setTextDatum(BR_DATUM);
   canvas.drawString("km/h", 121, 124);
   canvas.setTextDatum(TL_DATUM);
-  
-  // Gear, Load & LED Box
   canvas.drawRoundRect(6, 142, 123, 61, 6, TFT_DARKGREY);
   canvas.setTextSize(1);
 
@@ -590,7 +619,6 @@ void drawDashboard() {
  void drawOdometerPage() {
   drawHeader("ODOMETER");
 
-  // Current Trip Box
   canvas.drawRoundRect(6, 32, 123, 76, 6, TFT_DARKGREY);
   canvas.setTextSize(1);
   canvas.setTextColor(TFT_CYAN);
@@ -602,7 +630,6 @@ void drawDashboard() {
   canvas.setCursor(14, 62);
   canvas.printf("%.2f km", tripMeters / 1000.0);
 
-  // Persistent Total Odometer Box
   canvas.drawRoundRect(6, 116, 123, 82, 6, TFT_DARKGREY);
   canvas.setTextSize(1);
   canvas.setTextColor(TFT_YELLOW);
@@ -620,7 +647,6 @@ void drawDashboard() {
 void drawDrivePage() {
   drawHeader("DRIVE");
 
-  // Preset Mode Card
   canvas.drawRoundRect(6, 30, 123, 46, 6, TFT_DARKGREY);
   canvas.setTextSize(1);
   canvas.setTextColor(TFT_ORANGE);
@@ -635,7 +661,6 @@ void drawDrivePage() {
   bool isRev = isImuReversing || (driveActive && *(DRIVE_PRESETS + drivePresetIdx) < 0);
   int dispSpeed = isRev ? -((int)speedKmh) : (int)speedKmh;
 
-  // Throttle Status Card
   uint16_t driveCol = driveActive ? TFT_DARKGREEN : TFT_NAVY;
   canvas.fillRoundRect(6, 82, 123, 56, 6, driveCol);
   canvas.setTextSize(1);
@@ -648,7 +673,6 @@ void drawDrivePage() {
   canvas.setCursor(14, 108);
   canvas.printf("%3d km/h", dispSpeed);
 
-  // Explicit Brake / Stop Card
   bool brakedRecently = (millis() < brakeBannerUntil);
   uint16_t brakeCol = brakedRecently ? TFT_RED : TFT_MAROON;
   canvas.fillRoundRect(6, 144, 123, 56, 6, brakeCol);
@@ -666,8 +690,8 @@ void drawDrivePage() {
 void drawMenuPage() {
   drawHeader("SETTINGS");
 
-  const char* items[12] = {
-    "Gear", "Color", "Effect", "Lock", "Alarm",
+  const char* items[13] = {
+    "Gear", "Color", "Effect", "LedBrt", "Lock", "Alarm",
     "RevBeep", "RevSens", "BellMod", "BatMode", "BatCal", "CalRev", "Power"
   };
 
@@ -692,15 +716,16 @@ void drawMenuPage() {
       case 0:  snprintf(valBuf, sizeof(valBuf), "%s", gearMode == 0x01 ? "HIGH" : "LOW"); break;
       case 1:  snprintf(valBuf, sizeof(valBuf), "%s", *(COLOR_NAMES + lightColor)); break;
       case 2:  snprintf(valBuf, sizeof(valBuf), "%s", *(EFFECT_NAMES + lightEffect)); break;
-      case 3:  snprintf(valBuf, sizeof(valBuf), "%s", isUnlocked ? "OPEN" : "LOCKED"); break;
-      case 4:  snprintf(valBuf, sizeof(valBuf), "%s", alarmActive ? "ON" : "OFF"); break;
-      case 5:  snprintf(valBuf, sizeof(valBuf), "%s", revBeepEnabled ? "ON" : "OFF"); break;
-      case 6:  snprintf(valBuf, sizeof(valBuf), "%s", *(REV_SENS_NAMES + revSensIdx)); break;
-      case 7:  snprintf(valBuf, sizeof(valBuf), "%s", bellPulseMode ? "PULSE" : "SOLID"); break;
-      case 8:  snprintf(valBuf, sizeof(valBuf), "%s", batCalcMode ? "CALC" : "RAW"); break;
-      case 9:  snprintf(valBuf, sizeof(valBuf), "%+.1fV", batCalVolts); break;
-      case 10: snprintf(valBuf, sizeof(valBuf), "%s", imuCalibrated ? "START*" : "START"); break;
-      case 11: snprintf(valBuf, sizeof(valBuf), "OFF"); break;
+      case 3:  snprintf(valBuf, sizeof(valBuf), "%u%%", ledBrightness); break;
+      case 4:  snprintf(valBuf, sizeof(valBuf), "%s", isUnlocked ? "OPEN" : "LOCKED"); break;
+      case 5:  snprintf(valBuf, sizeof(valBuf), "%s", alarmActive ? "ON" : "OFF"); break;
+      case 6:  snprintf(valBuf, sizeof(valBuf), "%s", revBeepEnabled ? "ON" : "OFF"); break;
+      case 7:  snprintf(valBuf, sizeof(valBuf), "%s", *(REV_SENS_NAMES + revSensIdx)); break;
+      case 8:  snprintf(valBuf, sizeof(valBuf), "%s", bellPulseMode ? "PULSE" : "SOLID"); break;
+      case 9:  snprintf(valBuf, sizeof(valBuf), "%s", batCalcMode ? "CALC" : "RAW"); break;
+      case 10:  snprintf(valBuf, sizeof(valBuf), "%+.1fV", batCalVolts); break;
+      case 11: snprintf(valBuf, sizeof(valBuf), "%s", imuCalibrated ? "START*" : "START"); break;
+      case 12: snprintf(valBuf, sizeof(valBuf), "OFF"); break;
     }
     canvas.setCursor(66, y + 6);
     canvas.print(valBuf);
@@ -784,6 +809,7 @@ void setup() {
   gearMode        = prefs.getUChar("gear", 0x00);
   lightColor      = prefs.getUChar("color", 0x00);
   lightEffect     = prefs.getUChar("effect", 0x00);
+  ledBrightness   = prefs.getUChar("led_brt", 10);
   isUnlocked      = prefs.getBool("unlocked", true);
   alarmActive     = prefs.getBool("alarm", false);
   revBeepEnabled  = prefs.getBool("rev_beep", true);
@@ -866,7 +892,6 @@ void loop() {
     return;
   }
 
-  // Global Page Switch: Hold Button B (>600ms)
   if (M5.BtnB.wasHold()) {
     if (currentPage == PAGE_DRIVE) triggerBrakeAndDisarm();
     manualBellHeld = false;
@@ -940,7 +965,7 @@ void loop() {
 
       case PAGE_MENU:
         if (M5.BtnB.wasClicked()) {
-          menuCursor = (menuCursor + 1) % 12;
+          menuCursor = (menuCursor + 1) % 13;
           needsRedraw = true;
         }
         if (M5.BtnA.wasClicked()) {
@@ -948,20 +973,25 @@ void loop() {
             case 0: gearMode = (gearMode == 0x00) ? 0x01 : 0x00; sendPkt16(15, gearMode); break;
             case 1: lightColor = (lightColor + 1) % 8; sendPkt16(12, lightColor); break;
             case 2: lightEffect = (lightEffect + 1) % 5; sendPkt16(13, lightEffect); break;
-            case 3: isUnlocked = !isUnlocked; sendPkt16(4, isUnlocked ? 0x01 : 0x00); break;
-            case 4: alarmActive = !alarmActive; sendPkt16(0, alarmActive ? 0x01 : 0x00); break;
-            case 5: revBeepEnabled = !revBeepEnabled; break;
-            case 6: revSensIdx = (revSensIdx + 1) % 3; break;
-            case 7: bellPulseMode = !bellPulseMode; break;
-            case 8: batCalcMode = !batCalcMode; break;
-            case 9:
+            case 3: 
+              ledBrightness += 10;
+              if (ledBrightness > 100) ledBrightness = 10;
+              sendLedBrightness(ledBrightness);
+              break;
+            case 4: isUnlocked = !isUnlocked; sendPkt16(4, isUnlocked ? 0x01 : 0x00); break;
+            case 5: alarmActive = !alarmActive; sendPkt16(0, alarmActive ? 0x01 : 0x00); break;
+            case 6: revBeepEnabled = !revBeepEnabled; break;
+            case 7: revSensIdx = (revSensIdx + 1) % 3; break;
+            case 8: bellPulseMode = !bellPulseMode; break;
+            case 9: batCalcMode = !batCalcMode; break;
+            case 10:
               batCalVolts += 0.5f;
               if (batCalVolts > 2.01f) batCalVolts = -2.0f;
               break;
-            case 10:
+            case 11:
               startCalibrationWizard();
               break;
-            case 11:
+            case 12:
               saveSettings();
               saveOdometerIfNeeded(true);
               canvas.fillScreen(TFT_BLACK);
