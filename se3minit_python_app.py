@@ -68,6 +68,10 @@ def make_pkt18(idx16: int, idx17: int) -> bytes:
     buf.__setitem__(17, idx17 & 0xFF)
     return bytes(buf)
 
+def make_brigh_cmd(pct: int) -> bytes:
+    clamped = max(10, min(100, int(pct)))
+    return f"AT+BRIGH={clamped},1".encode("ascii")
+
 def on_uart(sender, data: bytearray):
     global last_telem
     if pause_telem:
@@ -126,6 +130,8 @@ def print_help():
     print("  [b]         -> Ring Bell (0.5s)")
     print("  [l]         -> Cycle Light Color (White, Red, Blue, Green, Pink, Turquoise, Yellow, Red & Skin)")
     print("  [e]         -> Cycle Light Effect (Off, Waning, Blinking, Constant On, Multicolour Chill)")
+    print("  [d]         -> Dim LED Brightness (-10%, down to 10%)")
+    print("  [u]         -> Increase LED Brightness (+10%, up to 100%)")
     print("  [c]         -> Custom cmd ('gear 0/1/2', 'fwd 80', 'rev 40', 'color red', 'effect chill', 'lock', 'unlock')")
     print("  [h]         -> Show Help")
     print("  [q]         -> Stop & Quit\n")
@@ -137,6 +143,7 @@ async def key_loop(client: BleakClient):
     old_settings = termios.tcgetattr(fd)
     light_color = 0x00
     light_effect = 0x00
+    light_brightness = 100
     loop = asyncio.get_running_loop()
 
     try:
@@ -180,6 +187,14 @@ async def key_loop(client: BleakClient):
                 light_effect = (light_effect + 1) % 5
                 await client.write_gatt_char(CHAR_WRITE, make_pkt16(13, light_effect), response=True)
                 print(f">>> Light Effect: {LIGHT_EFFECTS[light_effect]} (0x{light_effect:02X}) | Color: {LIGHT_COLORS[light_color]} <<<")
+            elif key == "d":
+                light_brightness = max(10, light_brightness - 10)
+                await client.write_gatt_char(CHAR_WRITE, make_brigh_cmd(light_brightness), response=True)
+                print(f">>> LED Brightness: {light_brightness}% (AT+BRIGH={light_brightness},1) <<<")
+            elif key == "u":
+                light_brightness = min(100, light_brightness + 10)
+                await client.write_gatt_char(CHAR_WRITE, make_brigh_cmd(light_brightness), response=True)
+                print(f">>> LED Brightness: {light_brightness}% (AT+BRIGH={light_brightness},1) <<<")
             elif key == "h":
                 print_help()
             elif key == "c":
@@ -221,6 +236,11 @@ async def key_loop(client: BleakClient):
                     light_effect = val
                     await client.write_gatt_char(CHAR_WRITE, make_pkt16(13, val), response=True)
                     print(f">>> Light Effect -> {LIGHT_EFFECTS.get(val, hex(val))} <<<")
+                elif cmd.startswith("bright "):
+                    val = max(10, min(100, int(cmd.split()[1])))
+                    light_brightness = val
+                    await client.write_gatt_char(CHAR_WRITE, make_brigh_cmd(val), response=True)
+                    print(f">>> LED Brightness -> {val}% (AT+BRIGH={val},1) <<<")
                 elif cmd == "unlock":
                     await client.write_gatt_char(CHAR_WRITE, make_pkt16(4, 0x01), response=True)
                 elif cmd == "lock":
