@@ -1,5 +1,5 @@
 # se3minit - the repo for the Airwheel SE3miniT
-software for the Airwheel SE3miniT suitcase (currently only a python app, but work in progress)
+software for the Airwheel SE3miniT suitcase (currently only a python app and some arduino code ;) )
 
 Reverse engineered bluetooth commands from the Android APK at https://www.airwheel.net/home/app
 
