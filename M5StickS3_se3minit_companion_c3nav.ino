@@ -321,9 +321,10 @@ void updateC3navPositioning(unsigned long now) {
     return;
   }
 
-  if (!c3navScanning && (now - lastC3navScanMs >= 25000 || lastC3navScanMs == 0)) {
+  if (!c3navScanning && (now - lastC3navScanMs >= 45000 || lastC3navScanMs == 0)) {
+    if (driveActive) return;
     lastC3navScanMs = now;
-    WiFi.scanNetworks(true, true);
+    WiFi.scanNetworks(true, true, false, 50); // Fast 50ms/ch async scan (~650ms total)
     c3navScanning = true;
     return;
   }
@@ -372,6 +373,7 @@ void updateC3navPositioning(unsigned long now) {
                    : http.begin(plainClient, C3NAV_API_URL);
 
     if (begun) {
+      http.setTimeout(1500);
       http.addHeader("Content-Type", "application/json");
       if (strlen(C3NAV_API_KEY) > 0) {
         http.addHeader("X-API-Key", C3NAV_API_KEY);
@@ -622,6 +624,7 @@ bool connectToSuitcase() {
 
   NimBLEAddress pubAddr(TARGET_MAC, BLE_ADDR_PUBLIC);
   if (!pClient->connect(pubAddr)) {
+    pClient->updateConnParams(12, 24, 0, 400); // 4.0s timeout survives Wi-Fi scans
     NimBLEAddress rndAddr(TARGET_MAC, BLE_ADDR_RANDOM);
     if (!pClient->connect(rndAddr)) return false;
   }
