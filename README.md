@@ -117,6 +117,7 @@ You can also choose the c3nav version, just obtain an API key onsite, flash firm
 ### 2. Odometer (`ODOMETER`)
 * **Current Trip (`km`):** Distance accumulated since power-on or last trip reset.
 * **Total Odometer (`km`):** Lifetime distance persisted automatically to ESP32 NVS Flash every `50 m` *(survives reboots and suitcase battery swaps)*.
+* **c3nav status:** APs found, HTTP code *(for debugging)*.
 * **Controls:**
   * **Hold `BtnA`:** Reset Current Trip to `0.00 km`.
   * **Short-Click `BtnB`:** Force-save Total Odometer to Flash immediately.
@@ -130,7 +131,7 @@ You can also choose the c3nav version, just obtain an API key onsite, flash firm
   * **Hold `BtnA`:** Arms the motor (`Unlock` → `Control On` → `Remote Mode`) and streams the `200 ms` throttle heartbeat.
   * **Release `BtnA` or Double-Click `BtnA`:** Immediately zeroes throttle, exits Remote Mode, and restores your selected gear.
 
-### 4. Settings Menu (`SETTINGS` — 12 Persistent Items)
+### 4. Settings Menu (`SETTINGS` — 14 Persistent Items)
 * **Controls:** **Short-Click `BtnB`** to scroll down; **Short-Click `BtnA`** to toggle/trigger the highlighted item *(all settings save automatically to NVS Flash and sync to the suitcase upon BLE connection)*:
 
 | Setting | Options | Function |
@@ -138,6 +139,7 @@ You can also choose the c3nav version, just obtain an API key onsite, flash firm
 | **`Gear`** | `LOW` / `HIGH` | Sets suitcase top speed (`6 km/h` vs `13 km/h`) |
 | **`Color`** | `White`, `Red`, `Blue`, `Green`, `Pink`, `Turquoise`, `Yellow`, `Red&Skin` | Sets the suitcase's LED bar color |
 | **`Effect`** | `Off`, `Waning`, `Blinking`, `Solid On`, `Chill RGB` | Sets the LED animation pattern |
+| **`LedBrt`** | `10` .. `100` (`10%` steps) | LED brightness setting in `%` |
 | **`Lock`** | `OPEN` / `LOCKED` | Electronic motor lock/unlock |
 | **`Alarm`** | `ON` / `OFF` | Anti-lost alarm mode |
 | **`RevBeep`** | `ON` / `OFF` | Enables/disables the `350 ms` pulsed bell during reversing & remote drive |
@@ -146,6 +148,7 @@ You can also choose the c3nav version, just obtain an API key onsite, flash firm
 | **`BatMode`** | `CALC` / `RAW` | `CALC` computes 10S Li-Ion `%` (`30V–42V`); `RAW` displays the ESC's reported `%` |
 | **`BatCal`** | `-2.0V` .. `+2.0V` (`0.5V` steps) | Voltage calibration offset for `BatMode: CALC` |
 | **`CalRev`** | `START` / `START*` (`*` = calibrated) | Launches the **3-Step 6-Axis IMU Calibration Wizard** (`Hold Still` → `Drive Forward` → `Drive Reverse`) |
+| **`c3nav`** | `ON` / `OFF` | c3nav location mode |
 | **`Power`** | `OFF` | Saves all settings & odometer to Flash and powers off the M5StickS3 |
 
 ---
@@ -222,6 +225,9 @@ All single-setting commands use a **16-byte array filled with `0xFF`**, modifyin
 * `0x03` = Constant On
 * `0x04` = Multicolour Chill
 * *(Note: Values `0x05` and above produce no visible effect on SE3MiniT)*
+
+#### ASCII `AT+` Commands for brightness setting:
+Adjust front LED strip brightness directly via strings such as `AT+BRIGH=<pct>,1` (ranging from `10` to `100`).
 
 ---
 
