@@ -93,6 +93,8 @@ sudo apt install -y arduino
 
 A standalone ESP32-S3 BLE dashboard, trip odometer, remote drive controller, and 6-axis IMU reversing alarm for the **Airwheel SE3MiniT** motorized suitcase, built for the **M5Stack M5StickS3** (`135 × 240` portrait TFT display).
 
+You can also choose the c3nav version, just obtain an API key onsite, flash firmware and see if you broadcast, and get a location displayed on the odometer screen of you M5StickS3 (c3nav needs to be enabled in settings first). This feature is experimental.
+
 ---
 
 ## Global Navigation & Header Bar
